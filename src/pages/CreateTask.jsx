@@ -22,7 +22,7 @@ export default function CreateTask() {
   const [users, setUsers] = useState([]);
   const [form, setForm] = useState({
     title: "",
-
+    description: "",
     priority: "medium",
     assignedTo: "",
   });
@@ -99,6 +99,18 @@ export default function CreateTask() {
           <Field>
             Title
             <Input name="title" value={form.title} onChange={change} required />
+          </Field>
+
+          <Field>
+            Description
+            <Textarea
+              name="description"
+              value={form.description}
+              onChange={change}
+              rows={4}
+              placeholder="Enter task description"
+              required
+            />
           </Field>
 
           <Field>
