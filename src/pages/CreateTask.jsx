@@ -22,7 +22,7 @@ export default function CreateTask() {
   const [users, setUsers] = useState([]);
   const [form, setForm] = useState({
     title: "",
-    description: "",
+
     priority: "medium",
     assignedTo: "",
   });
