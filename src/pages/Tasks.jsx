@@ -9,26 +9,62 @@ import {
   Card,
   Badge,
   Row,
-  Select,
   SecondaryButton,
   Empty,
   ErrorText,
 } from "../styles";
+import { getAllTasks, deleteTask } from "../services/api";
 
 export default function Tasks() {
   const [tasks, setTasks] = useState([]);
   const [role, setRole] = useState("member");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
   const nav = useNavigate();
 
-  // TODO: Load tasks and the current user's role.
-  async function load() {}
+  async function load() {
+    try {
+      setLoading(true);
+      setError("");
 
-  // TODO: Send the selected status update and refresh the task list.
-  async function status(id, nextStatus) {}
+      const storedUser = JSON.parse(localStorage.getItem("user"));
 
-  // TODO: Delete the selected task and refresh the task list.
-  async function remove(id) {}
+      if (!storedUser) {
+        setError("Please login again.");
+        return;
+      }
+
+      setRole(storedUser.role === "admin" ? "admin" : "member");
+
+      const result = await getAllTasks();
+
+      if (result.success) {
+        setTasks(result.data || []);
+      } else {
+        setError(result.message || "Unable to fetch tasks.");
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load tasks.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function remove(id) {
+    try {
+      setError("");
+
+      const result = await deleteTask(id);
+
+      if (result.success) {
+        await load();
+      } else {
+        setError(result.message || "Unable to delete task.");
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to delete task.");
+    }
+  }
 
   useEffect(() => {
     load();
@@ -41,12 +77,17 @@ export default function Tasks() {
           <Title>{role === "admin" ? "All Tasks" : "My Tasks"}</Title>
           <Muted>View and manage task progress.</Muted>
         </div>
+
         {role === "admin" && (
           <Button onClick={() => nav("/tasks/create")}>+ Create Task</Button>
         )}
       </HeaderRow>
+
       {error && <ErrorText>{error}</ErrorText>}
-      {tasks.length === 0 ? (
+
+      {loading ? (
+        <Empty>Loading tasks...</Empty>
+      ) : tasks.length === 0 ? (
         <Empty>No tasks found.</Empty>
       ) : (
         <TaskGrid>
@@ -56,27 +97,20 @@ export default function Tasks() {
                 <Badge $type={task.priority}>
                   {task.priority?.toUpperCase()}
                 </Badge>
-                <Badge>{task.status?.replace("_", " ").toUpperCase()}</Badge>
+
+                <Badge>{task.status?.replace("-", " ").toUpperCase()}</Badge>
               </Row>
+
               <h3>{task.title}</h3>
               <p>{task.description}</p>
+
               <Muted>Assigned to: {task.assignedTo?.name || "—"}</Muted>
-              {role === "admin" ? (
+
+              {role === "admin" && (
                 <Row style={{ marginTop: 14 }}>
                   <SecondaryButton onClick={() => remove(task._id)}>
                     Delete
                   </SecondaryButton>
-                </Row>
-              ) : (
-                <Row style={{ marginTop: 14 }}>
-                  <Select
-                    value={task.status}
-                    onChange={(event) => status(task._id, event.target.value)}
-                  >
-                    <option value="pending">Pending</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="completed">Completed</option>
-                  </Select>
                 </Row>
               )}
             </Card>

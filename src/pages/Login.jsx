@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   LoginPage,
   LoginCard,
@@ -10,15 +11,39 @@ import {
   ErrorText,
   Muted,
 } from "../styles";
+import { loginUser } from "../services/api";
 
 export default function Login() {
+  const navigate = useNavigate();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  // TODO: Add frontend login behavior here.
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
+    setError("");
+    setLoading(true);
+
+    try {
+      const result = await loginUser({
+        email,
+        password,
+      });
+
+      if (result.success && result.user) {
+        console.log("Logged in user:", result.user);
+        localStorage.setItem("user", JSON.stringify(result.user));
+        navigate("/dashboard", { replace: true });
+      } else {
+        setError(result.message || "Login failed");
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to connect to server");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -27,8 +52,10 @@ export default function Login() {
         <Brand>
           Pulse<span>Works</span>
         </Brand>
+
         <h2>Welcome back</h2>
         <Muted>Sign in to manage your workspace.</Muted>
+
         <Form onSubmit={submit}>
           <Field>
             Email
@@ -39,6 +66,7 @@ export default function Login() {
               required
             />
           </Field>
+
           <Field>
             Password
             <Input
@@ -48,8 +76,12 @@ export default function Login() {
               required
             />
           </Field>
+
           {error && <ErrorText>{error}</ErrorText>}
-          <Button>Login</Button>
+
+          <Button type="submit" disabled={loading}>
+            {loading ? "Logging in..." : "Login"}
+          </Button>
         </Form>
       </LoginCard>
     </LoginPage>
