@@ -102,16 +102,6 @@ export default function CreateTask() {
           </Field>
 
           <Field>
-            Description
-            <Textarea
-              name="description"
-              value={form.description}
-              onChange={change}
-              required
-            />
-          </Field>
-
-          <Field>
             Priority
             <Select name="priority" value={form.priority} onChange={change}>
               <option value="low">Low</option>
